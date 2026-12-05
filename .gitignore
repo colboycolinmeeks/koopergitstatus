@@ -1,0 +1,11 @@
+# Build output (make build / make release / make package / make cover)
+/bin/
+/dist/
+coverage.out
+coverage.html
+
+# Binaries built with a plain `go build` in the repository root
+/kgs
+/kgs.exe
+/koopergitstatus
+/koopergitstatus.exe

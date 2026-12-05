@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an idea for Kooper Git Status
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: Describe the task or problem, not just the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Kooper Git Status help?
+      description: A key, a column, a flag, or something in the -p / -json output?
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Can you do it today?
+      description: If you've tried with `kgs -json` and a script, what was missing?

@@ -1,0 +1,11 @@
+Kooper Git Status
+Copyright 2026 Colin Meeks
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes third-party open source software, listed with the full text of
+each licence in THIRD_PARTY_LICENSES.md.
+
+Git is a trademark of the Software Freedom Conservancy. Kooper Git Status is
+an independent project that runs the git command; it is not affiliated with
+or endorsed by the Git project or the Software Freedom Conservancy.
