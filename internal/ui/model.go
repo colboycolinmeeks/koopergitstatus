@@ -42,6 +42,18 @@ type fetchDoneMsg struct {
 	err        error
 }
 
+type branchesMsg struct {
+	path     string
+	branches []gitstatus.Branch
+	err      error
+}
+
+type switchDoneMsg struct {
+	path, name string
+	branch     gitstatus.Branch
+	err        error
+}
+
 // ---------------------------------------------------------------- model
 
 type fetchProgress struct {
@@ -73,10 +85,15 @@ type model struct {
 	fetchLim gitstatus.Limiter // limits fetches; separate, so status loads don't wait on the network
 	fetchAll fetchProgress     // progress of a ctrl+f "fetch all"
 
+	switching map[string]bool // paths with a git switch running
+
 	selectAfter string // folder to select once the next scan arrives
 
 	width, height int
-	viewer        *textView // help or what's new, shown over the list; nil if none
+	viewer        *textView     // help or what's new, shown over the list; nil if none
+	menu          bool          // the menu (ctrl+\) is open over the list
+	menuMiss      string        // the last key pressed that isn't in the menu
+	branches      *branchesView // a repo's branches, shown over the list; nil if none
 	err           error
 	flash         string
 	flashErr      bool
@@ -100,12 +117,13 @@ func newModel(root string, showHidden bool, theme Theme) model {
 		lim:        gitstatus.NewLimiter(),
 		fetching:   map[string]bool{},
 		fetchLim:   gitstatus.NewLimiter(),
+		switching:  map[string]bool{},
 		gen:        1,
 		width:      80,
 		height:     24,
 		// The opening screen says which version is running, and how to
 		// see what's new in it. Any key clears it.
-		flash: version.AppName + " " + version.String() + " · press w for what's new, ? for help",
+		flash: version.AppName + " " + version.String() + " · ctrl+\\ menu · w what's new · ? help",
 	}
 }
 

@@ -7,6 +7,23 @@ same notes are shown in the program when you press **w** (What's new).
 Versions follow [semantic versioning](https://semver.org); downloads are on
 the [releases page](https://github.com/colboycolinmeeks/koopergitstatus/releases).
 
+## [1.1.0](https://github.com/colboycolinmeeks/koopergitstatus/releases/tag/v1.1.0) — Branches (2026-12-24)
+
+See a repository's branches and check one out, and a menu of everything kgs does.
+
+### Branches
+
+- `b` lists the selected repo's branches, with their sync state and last commit.
+- Type to search, and `enter` checks the branch out. `ctrl+f` there fetches the repo first.
+- Branches that are only on the remote are listed too: checking one out makes a local branch that tracks it.
+- It never forces: if uncommitted changes would be overwritten, git refuses and the reason is shown.
+
+### The menu
+
+- `ctrl+\` opens a menu of every action, as in Kooper Console: press the key beside one, or click it.
+- It isn't Kooper Console's own `ctrl+]`, so both menus work when kgs runs inside it.
+- The keys still work without the menu.
+
 ## [1.0.0](https://github.com/colboycolinmeeks/koopergitstatus/releases/tag/v1.0.0) — First Release (2026-12-05)
 
 The first public release of Kooper Git Status.

@@ -1,7 +1,7 @@
 # Kooper Git Status
 
 [![CI](https://github.com/colboycolinmeeks/koopergitstatus/actions/workflows/ci.yml/badge.svg)](https://github.com/colboycolinmeeks/koopergitstatus/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.0.0-blue)](https://github.com/colboycolinmeeks/koopergitstatus/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.1.0-blue)](https://github.com/colboycolinmeeks/koopergitstatus/releases/latest)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 A terminal UI that lists every folder directly inside a directory, shows
@@ -15,7 +15,7 @@ upstream.
 
 Runs on macOS, Linux, Windows and FreeBSD. Requires `git` on your `PATH`.
 
-The current version is **1.0.0 "First Release"**: see
+The current version is **1.1.0 "Branches"**: see
 [what's new](CHANGELOG.md), or press `w` in the program.
 
 ## Install
@@ -26,14 +26,14 @@ unpack it and put `kgs` (`kgs.exe` on Windows) somewhere on your `PATH`:
 
 | System | File |
 |---|---|
-| Linux (x86-64 / ARM) | `kgs-1.0.0-linux-amd64.tar.gz` / `kgs-1.0.0-linux-arm64.tar.gz` |
-| macOS (Intel / Apple silicon) | `kgs-1.0.0-darwin-amd64.tar.gz` / `kgs-1.0.0-darwin-arm64.tar.gz` |
-| Windows (x86-64 / ARM) | `kgs-1.0.0-windows-amd64.zip` / `kgs-1.0.0-windows-arm64.zip` |
-| FreeBSD (x86-64) | `kgs-1.0.0-freebsd-amd64.tar.gz` |
+| Linux (x86-64 / ARM) | `kgs-1.1.0-linux-amd64.tar.gz` / `kgs-1.1.0-linux-arm64.tar.gz` |
+| macOS (Intel / Apple silicon) | `kgs-1.1.0-darwin-amd64.tar.gz` / `kgs-1.1.0-darwin-arm64.tar.gz` |
+| Windows (x86-64 / ARM) | `kgs-1.1.0-windows-amd64.zip` / `kgs-1.1.0-windows-arm64.zip` |
+| FreeBSD (x86-64) | `kgs-1.1.0-freebsd-amd64.tar.gz` |
 
 ```sh
-tar -xzf kgs-1.0.0-linux-amd64.tar.gz
-sudo install kgs-1.0.0-linux-amd64/kgs /usr/local/bin/
+tar -xzf kgs-1.1.0-linux-amd64.tar.gz
+sudo install kgs-1.1.0-linux-amd64/kgs /usr/local/bin/
 kgs --version
 ```
 
@@ -90,7 +90,7 @@ the top level aren't listed.
 ## The screen
 
 ```
- Kooper Git Status 1.0.0  /Users/you/git   4 folders · 3 repos · 2 need attention · showing all folders
+ Kooper Git Status 1.1.0  /Users/you/git   4 folders · 3 repos · 2 need attention · showing all folders
 
   FOLDER        BRANCH              SYNC        CHANGES           STATUS
   api           main                ✓ synced                      clean
@@ -105,7 +105,7 @@ the top level aren't listed.
    A  b
     M a
 
- ↑↓ move  ←→ up/in  enter shell  t terminal  / search  f filter  F fetch  S sort  r refresh  q quit  ? help
+ ^\ menu  ↑↓ move  ←→ up/in  enter shell  b branches  t terminal  / search  f filter  F fetch  S sort  …
 ```
 
 - The **title bar** shows the version, the folder being listed and running
@@ -119,7 +119,7 @@ the top level aren't listed.
 - The **footer** lists the main keys.
 
 When it starts, the bottom line shows the version and release name, with a
-reminder that `w` shows what's new and `?` shows help. It goes at the first
+reminder that `ctrl+\` opens the menu, `w` shows what's new and `?` shows help. It goes at the first
 key you press; the version stays in the title bar.
 
 ### Columns
@@ -165,6 +165,7 @@ a merge conflict. Renames are shown as `old → new`.
 
 | Key                     | Action                                                    |
 |-------------------------|-----------------------------------------------------------|
+| `ctrl+\`                | the menu: every action, with its key (see below)          |
 | `↑`/`↓`, `j`/`k`        | move                                                      |
 | `PgUp`/`PgDn`, `ctrl+u`/`ctrl+d` | page up / down                                   |
 | `Home`/`End`, `g`/`G`   | jump to top / bottom                                      |
@@ -172,6 +173,7 @@ a merge conflict. Renames are shown as `old → new`.
 | `→`, `l`                | go into the selected folder                               |
 | `enter` or `s`          | open your shell in the folder; `exit` returns to the list |
 | `t` or `o`              | open a **new terminal window** in the folder              |
+| `b`                     | see the repo's branches, and check one out (see below)    |
 | `/`                     | search by name (see below)                                |
 | `f`                     | cycle filter: all folders → repos only → needs attention  |
 | `S`                     | cycle sort: name → status → last commit                   |
@@ -187,6 +189,53 @@ a merge conflict. Renames are shown as `old → new`.
 
 The help and What's new screens scroll with `↑`/`↓`, `PgUp`/`PgDn` and
 `g`/`G`; `esc`, `q` or the same key again closes them.
+
+### The menu
+
+`ctrl+\` (shown as `^\`) opens a menu of every action, from any screen. Press
+the key beside an action, or click it, and the menu closes; `esc` closes it
+without doing anything. The keys are the same ones that work without the
+menu.
+
+```
+┌─ ^\ Kooper Git Status menu ─────────────────────────────────────────────┐
+│ Folder                       List                     kgs               │
+│ enter  open a shell              /  search                c  colours    │
+│     t  new terminal window       f  filter                w  what's new │
+│     b  branches / check out      S  sort                  ?  help       │
+│     F  fetch                     a  hidden folders        q  quit       │
+│     →  go into it               ^f  fetch every repo                    │
+│     ←  up a level                r  refresh                             │
+├─────────────────────────────────────────────────────────────────────────┤
+│ press a key or click · esc closes                                       │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+It works like [Kooper Console](https://github.com/colboycolinmeeks/kooperconsole)'s
+menu, on a different key: Kooper Console keeps `ctrl+]` for itself, so
+`ctrl+\` reaches Kooper Git Status when it runs inside it. The mouse is only
+used while the menu is open, so selecting text works as usual the rest of
+the time.
+
+### Branches
+
+`b` lists the branches of the selected repo: the local ones first, then those
+that are only on the remote, each group with the latest commit first. `●`
+marks the current branch. Each line shows how the branch compares with its
+upstream (as in SYNC, or `remote`), when its last commit was made, and its
+subject.
+
+Type to search, move with `↑`/`↓`, and press `enter` to check the branch out.
+For a remote branch such as `origin/feature` that makes a local branch,
+`feature`, that tracks it. Remote branches are the ones your last fetch or
+pull brought in; `ctrl+f` in the box fetches the repo and lists them again.
+`esc` clears the search, then closes the box.
+
+Checking out runs `git switch`, and never forces. Uncommitted changes come
+along if they don't clash with the other branch; if they would be
+overwritten, git refuses, nothing changes, and the reason is shown.
+Checking out doesn't pull: if the branch is `behind`, pull it in a shell
+(`enter`).
 
 ### Filters
 
@@ -352,7 +401,9 @@ kgs -json ~/git | jq -r '.[] | select(.is_repo and .repo.last_fetch == null) | .
 
 ## Safety
 
-Kooper Git Status never changes your repositories. It runs `git status` and
+Kooper Git Status only changes a repository when you ask it to: `F` and
+`ctrl+f` fetch, and `enter` in the list of branches checks one out, without
+ever overwriting uncommitted changes. To show statuses it runs `git status` and
 `git log` with `GIT_OPTIONAL_LOCKS=0`, so it never takes the index lock and
 cannot get in the way of a git command you run at the same time. It only
 fetches when you press `F` or `ctrl+f`, never asks for credentials, and gives
@@ -373,6 +424,9 @@ you press a key, so it guards against the main case:
   As with any git command, a shell prompt that shows git status, or an
   editor's git integration: don't point it at folders containing `.git`
   directories you don't trust.
+- **Checking out runs the repo's hooks and filters.** As with any
+  `git switch`, that includes its `post-checkout` hook, so only check out
+  branches in repos you trust.
 - **Fetching uses the repo's settings.** `F` and `ctrl+f` run `git fetch`,
   which uses whatever remote, `core.sshCommand` and credential helper the
   repo's config names, so only fetch repos you trust. Kooper Git Status never

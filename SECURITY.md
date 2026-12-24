@@ -43,7 +43,9 @@ Examples of things to report privately:
 - text from a repository (a folder name, commit subject, branch, file path or
   git message) reaching the terminal as an escape sequence;
 - a folder name causing `t` (new terminal window) to run a different command;
-- Kooper Git Status changing a repository, its index or its config;
+- Kooper Git Status changing a repository, its index or its config, other than
+  by the fetch or checkout you asked for;
+- checking out a branch losing uncommitted changes;
 - release downloads that don't match `SHA256SUMS`.
 
 ### By design
@@ -56,6 +58,9 @@ vulnerabilities:
 - **Fetching uses the repository's settings.** `F` and `ctrl+f` run
   `git fetch`, which uses the remote, `core.sshCommand` and credential
   helper the repository's config names.
+- **Checking out runs hooks and filters.** Choosing a branch (`b`, `enter`)
+  runs `git switch`, which runs the repository's `post-checkout` hook and
+  filters.
 - **`KOOPERGITSTATUS_FSMONITOR=1`** lets git run each repository's
   `core.fsmonitor` command again, as you asked.
 - **Your shell is yours.** `enter` starts your own shell in the folder, and

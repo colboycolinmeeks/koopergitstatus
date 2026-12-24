@@ -98,10 +98,12 @@ func helpLines() []string {
 	lines := version.Report(true)
 	lines = append(lines, "",
 		"{Keys}",
+		"  {ctrl+\\}          the menu: every action, with its key",
 		"  {↑ ↓} or {j k}      move              {pgup pgdn}   a page at a time",
 		"  {home end} or {g G} first / last      {← →}         up a level / into a folder",
 		"  {enter} or {s}      open a shell in the folder (type exit to come back)",
 		"  {t} or {o}          open a new terminal window in the folder",
+		"  {b}               see the repo's branches, and check one out",
 		"  {/}               search by name    {esc}         clear the search",
 		"  {f}               cycle the filter: all folders, repos only, needs attention",
 		"  {S}               cycle the sort: name, status, last commit",

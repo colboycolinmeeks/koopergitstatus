@@ -22,11 +22,11 @@ func TestOpeningScreenShowsVersion(t *testing.T) {
 	if !strings.HasPrefix(lines[0], " "+version.AppName+" "+version.Version+" ") {
 		t.Errorf("title bar lacks the version: %q", lines[0])
 	}
-	if !strings.Contains(view, version.String()+" · press w for what's new, ? for help") {
+	if !strings.Contains(view, version.String()+" · ctrl+\\ menu · w what's new · ? help") {
 		t.Errorf("opening message missing:\n%s", view)
 	}
 	m = press(m, "down")
-	if strings.Contains(ansi.Strip(m.View()), "press w for what's new") {
+	if strings.Contains(ansi.Strip(m.View()), "w what's new · ? help") {
 		t.Error("opening message should go at the first key")
 	}
 	if !strings.HasPrefix(strings.Split(ansi.Strip(m.View()), "\n")[0], " "+version.AppName+" "+version.Version) {

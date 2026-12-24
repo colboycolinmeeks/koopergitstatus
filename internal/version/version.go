@@ -15,7 +15,7 @@ import (
 // Version is the Kooper Git Status release number (semantic versioning).
 // Bump it, and add an entry at the top of Releases, for every release. The
 // Makefile reads it from this file.
-const Version = "1.0.0"
+const Version = "1.1.0"
 
 // AppName is the program's name as shown to people.
 const AppName = "Kooper Git Status"
@@ -37,6 +37,25 @@ type Release struct {
 
 // Releases lists every release, newest first. Releases[0] must be Version.
 var Releases = []Release{
+	{
+		Version: "1.1.0",
+		Name:    "Branches",
+		Date:    "2026-12-24",
+		Notes: []string{
+			"See a repository's branches and check one out, and a menu of everything kgs does.",
+			"",
+			"── Branches ──",
+			"  • {b} lists the selected repo's branches, with their sync state and last commit.",
+			"  • Type to search, and {enter} checks the branch out. {ctrl+f} there fetches the repo first.",
+			"  • Branches that are only on the remote are listed too: checking one out makes a local branch that tracks it.",
+			"  • It never forces: if uncommitted changes would be overwritten, git refuses and the reason is shown.",
+			"",
+			"── The menu ──",
+			"  • {ctrl+\\} opens a menu of every action, as in Kooper Console: press the key beside one, or click it.",
+			"  • It isn't Kooper Console's own {ctrl+]}, so both menus work when kgs runs inside it.",
+			"  • The keys still work without the menu.",
+		},
+	},
 	{
 		Version: "1.0.0",
 		Name:    "First Release",

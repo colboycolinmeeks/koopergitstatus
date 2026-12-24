@@ -118,21 +118,26 @@ type seg struct {
 // line draws segs on base, cut or padded to exactly the window width, so
 // the base background fills the whole line.
 func (m model) line(base lipgloss.Style, segs ...seg) string {
+	return renderLine(base, m.width, segs...)
+}
+
+// renderLine is line for any width.
+func renderLine(base lipgloss.Style, width int, segs ...seg) string {
 	var b strings.Builder
 	used := 0
 	for _, sg := range segs {
 		t := textutil.Clean(sg.text) // every piece of text on screen passes through here
-		if t == "" || used >= m.width {
+		if t == "" || used >= width {
 			continue
 		}
-		if used+runewidth.StringWidth(t) > m.width {
-			t = runewidth.Truncate(t, m.width-used, "…")
+		if used+runewidth.StringWidth(t) > width {
+			t = runewidth.Truncate(t, width-used, "…")
 		}
 		b.WriteString(sg.style.Inherit(base).Render(t))
 		used += runewidth.StringWidth(t)
 	}
-	if used < m.width {
-		b.WriteString(base.Render(strings.Repeat(" ", m.width-used)))
+	if used < width {
+		b.WriteString(base.Render(strings.Repeat(" ", width-used)))
 	}
 	return b.String()
 }
@@ -201,6 +206,14 @@ func (m model) View() string {
 		body()
 	}
 	add(m.footer())
+	switch {
+	case m.menu:
+		box, _, x, y := m.menuBox()
+		return m.overlay(lines, box, x, y)
+	case m.branches != nil:
+		box, x, y := m.branchesBox()
+		return m.overlay(lines, box, x, y)
+	}
 	return strings.Join(lines, "\n")
 }
 
@@ -247,6 +260,9 @@ func (m model) row(f gitstatus.Folder, sel bool) string {
 	label, kind := f.Label()
 	if m.fetching[f.Path] {
 		label, kind = "fetching…", gitstatus.KindMuted
+	}
+	if m.switching[f.Path] {
+		label, kind = "switching…", gitstatus.KindMuted
 	}
 	var branch, sync, changes string
 	if f.IsRepo && f.Loaded && f.Err == "" {
@@ -369,9 +385,11 @@ func (m model) footer() string {
 	t := m.theme
 	// Most important first: on a narrow terminal the end is cut off.
 	keys := []struct{ k, d string }{
+		{prefixLabel, "menu"},
 		{"↑↓", "move"},
 		{"←→", "up/in"},
 		{"enter", "shell"},
+		{"b", "branches"},
 		{"t", "terminal"},
 		{"/", "search"},
 		{"f", "filter"},

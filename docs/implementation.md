@@ -18,7 +18,7 @@ packages under `internal/`. It does three things:
    (Bubble Tea), or on stdout as a plain-text table (`-p`) or JSON (`-json`).
 
 From the interactive UI the user can also search, filter and sort the list,
-fetch repos, open a shell in a folder (handing the terminal over and taking
+fetch repos, see their branches and check one out, open a shell in a folder (handing the terminal over and taking
 it back), or launch a new terminal window there.
 
 It deliberately shells out to the `git` executable rather than using a Go git
@@ -38,6 +38,7 @@ internal/
     status.go            Folder, RepoStatus, FileChange
     folders.go           ListFolders (with depth), IsRepo, gitDir, lastFetch
     git.go               runGit (timeouts, fsmonitor off, no prompts), LoadStatus, LoadAll, Fetch, Limiter
+    branches.go          Branches (git for-each-ref) and Switch (git switch)
     parse.go             ParseStatus: git status --porcelain=v2
     labels.go            Label (the STATUS text), NeedsAttention, BranchName, SyncText, ChangesText
     proc_unix.go         detachFromTerminal: run git without a controlling terminal (Unix)
@@ -47,6 +48,9 @@ internal/
     update.go            Update: messages and keys
     view.go              View: title bar, columns, rows, detail pane, footer
     filter.go            filter and sort modes
+    menu.go              the menu (ctrl+\): groups, layout, keys and clicks
+    branches.go          the box listing a repo's branches (b)
+    box.go               drawing a framed box over the list
     viewer.go            the help (?) and What's new (w) screens
     theme.go             the Theme struct and the two built-in themes (blue, bw)
   terminal/terminal.go   opening a new terminal window per OS; running a shell in this one
@@ -67,7 +71,7 @@ and `terminal`; `ui` uses `gitstatus`, `terminal`, `textutil` and `version`;
 - **`git`** on the `PATH`. It needs `git status --porcelain=v2` (git 2.11+)
   and `--show-stash` (git 2.14+). git only includes the stash count in
   porcelain v2 output from 2.35, so on older versions the stash count is
-  simply never shown.
+  simply never shown. Checking out a branch uses `git switch` (git 2.23+).
 
 ### Go modules (direct)
 
@@ -77,8 +81,9 @@ and `terminal`; `ui` uses `gitstatus`, `terminal`, `textutil` and `version`;
 | `github.com/charmbracelet/lipgloss`  | v1.1.1  | styles (foreground/background colours, bold, reverse, underline) |
 | `github.com/mattn/go-runewidth`      | v0.0.31 | display width of strings, so CJK and emoji folder names line up and truncate correctly |
 
-The tests also import `github.com/charmbracelet/x/ansi` (already pulled in by
-Bubble Tea) to measure and strip ANSI-styled lines.
+`github.com/charmbracelet/x/ansi` (v0.10.1, already pulled in by Bubble Tea)
+cuts styled lines, to draw a box over the list; the tests use it to measure
+and strip them.
 
 Everything else in `go.mod` is indirect: terminal capability detection
 (`termenv`, `colorprofile`, `go-isatty`), input handling (`cancelreader`,
@@ -318,6 +323,21 @@ Ignored files (`!` lines) are never requested, and paths are not
 NUL-terminated (`-z` is not used), so git may quote paths that contain unusual
 characters; they are shown as git prints them.
 
+### `Branches(dir)` and `Switch(dir, branch)`
+
+`Branches` runs one `git for-each-ref` over `refs/heads` and `refs/remotes`,
+with NUL-separated fields. Remote branches with a local branch of the same
+name are left out, since checking those out means the local one, and so are
+symbolic refs (`origin/HEAD`).
+
+`Switch` runs `git switch`, with `-c name --track` for a remote branch. It
+never passes `--force` or `--merge`, so git refuses when uncommitted changes
+would be overwritten. Names starting with `-` are refused: git doesn't create
+them, but a crafted `.git` folder can hold a branch called `-f`, which
+`git switch` would read as an option to drop changes. The timeout is 10
+minutes, because killing git while it writes files leaves the work tree half
+switched and `index.lock` behind. Like a fetch, it runs without a terminal.
+
 ## The interactive UI (`internal/ui`)
 
 ### Bubble Tea in brief
@@ -356,6 +376,12 @@ type model struct {
     fetchLim gitstatus.Limiter // limits fetches, separately from lim
     fetchAll fetchProgress   // total/done/failed of a ctrl+f
 
+    switching map[string]bool // paths with a git switch running
+
+    menu     bool          // the menu is open
+    menuMiss string        // the last key pressed that isn't in it
+    branches *branchesView // the branches box; nil if closed
+
     selectAfter string // folder to select when the next scan arrives
     width, height int
     err      error  // error listing the root
@@ -373,6 +399,9 @@ type model struct {
 | `statusMsg`      | `loadStatus` (`LoadStatus`)         | fill in that folder's status, decrement `pending`, refilter |
 | `shellDoneMsg`   | `tea.Exec` callback after the shell exits | flash any error, reload that one folder's status   |
 | `fetchDoneMsg`   | `fetchCmd` (`Fetch`)                | clear the folder's `fetching` mark, report the result (or count it towards the `ctrl+f` summary), reload its status |
+| `branchesMsg`    | `branchesCmd` (`Branches`)          | fill the branches box, if it is still open for that repo  |
+| `switchDoneMsg`  | `switchCmd` (`Switch`)              | clear the `switching` mark, report the result, reload the folder's status |
+| `tea.MouseMsg`   | the runtime, while the menu is open | run the action clicked, or close the menu                 |
 | `tea.KeyMsg`     | the runtime                         | clear the flash, then `handleKey`                         |
 
 ### Scan lifecycle and stale results
@@ -496,6 +525,22 @@ cleanly.
 The detail pane's branch line ends with `· fetched 3h ago` (`ago` formats
 it) from `LastFetch`, or `· never fetched` for a repo with an upstream and
 no `FETCH_HEAD`.
+
+### The menu and the branches box
+
+Both are framed boxes that `View` draws over the finished list with
+`overlay`, which cuts each styled line around the box with `x/ansi`.
+
+`menuGroups` lists the menu's actions as keys and labels only. `runMenu`
+closes the menu and hands the key to `handleKey`, so an action is the same
+with and without the menu. `menuBox` returns where each action is on screen
+as well as the drawing, for clicks. Opening the menu turns mouse reporting on
+and closing it turns it off, so the terminal's own text selection works the
+rest of the time; `tea.Sequence` makes sure it is off before a shell starts.
+
+`branchesView` is replaced by a changed copy on every key, since the model is
+a value. When a fetch of its repo finishes the branches are read again and
+the same one stays selected.
 
 ### Opening a shell
 
@@ -690,8 +735,8 @@ Run with `make test` (or `make test-race`). Each package has its own tests:
 | Package | What the tests cover |
 |---|---|
 | `app` | the exact `-p` table and `-json` output; exit codes and messages (`--version`, `-h`, unknown flag, too many arguments, a bad theme with `-p`, a missing directory, a file); `-p` and `-json -depth 2` end to end; no control characters in the table |
-| `gitstatus` | the porcelain v2 parser (renames, conflicts, stashes, detached, no commits, upstream gone); real repos in temporary folders; `-depth` 1–3; the git timeout with a lingering child; fetching from a real local remote, including from a linked worktree; a repo's `core.fsmonitor` command not run (and run with `KOOPERGITSTATUS_FSMONITOR=1`) |
-| `ui` | the view fits the window at every size and theme; startup and `←`/`→` navigation; search; sort modes; filters keeping the selection; narrow terminals keeping STATUS; `blue` theme contrast (WCAG 4.5:1); `esc` not quitting; fetch keys; no control characters on screen; the version on the opening screen; the help and What's new screens |
+| `gitstatus` | the porcelain v2 parser (renames, conflicts, stashes, detached, no commits, upstream gone); real repos in temporary folders; `-depth` 1–3; the git timeout with a lingering child; fetching from a real local remote, including from a linked worktree; listing branches, and switching without losing changes; a repo's `core.fsmonitor` command not run (and run with `KOOPERGITSTATUS_FSMONITOR=1`) |
+| `ui` | the view fits the window at every size and theme; startup and `←`/`→` navigation; search; sort modes; filters keeping the selection; narrow terminals keeping STATUS; `blue` theme contrast (WCAG 4.5:1); `esc` not quitting; fetch keys; the menu by key and by click; searching and checking out branches; no control characters on screen; the version on the opening screen; the help and What's new screens |
 | `terminal` | the Windows terminal commands contain no folder path; the shell banner is clean |
 | `textutil` | `Clean` and `Pad` |
 | `version` | `Version` and `Releases` are consistent; `--version` text; release notes Markdown; `CHANGELOG.md` up to date; README mentions the version; every Go file has the licence header; `LICENSE`, `NOTICE` and `THIRD_PARTY_LICENSES.md` are present and complete |

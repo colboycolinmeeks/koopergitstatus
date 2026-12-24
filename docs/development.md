@@ -32,8 +32,8 @@ notes or dependencies. Every Go file must start with the licence header (see
 ```
 cmd/kgs/main.go        entry point: calls app.Run
 internal/app/          flags, --version, exit codes, -p and -json output
-internal/gitstatus/    listing folders, running and parsing git, fetching, status labels
-internal/ui/           the Bubble Tea screen: model, keys, drawing, themes, help and What's new
+internal/gitstatus/    listing folders, running and parsing git, fetching, branches, status labels
+internal/ui/           the Bubble Tea screen: model, keys, drawing, themes, the menu, branches, help and What's new
 internal/terminal/     opening a terminal window; running a shell in this one
 internal/textutil/     making text safe for the terminal; fitting it to columns
 internal/version/      the version, release notes, --version text, CHANGELOG generation
@@ -71,14 +71,14 @@ version with the commit and date the binary was built from:
 
 ```
 $ kgs --version
-Kooper Git Status 1.0.0 "First Release"
+Kooper Git Status 1.1.0 "Branches"
 The git status of every repository in a folder, in your terminal.
 
-  Version:     1.0.0
-  Release:     First Release
-  Released:    2026-12-05
+  Version:     1.1.0
+  Release:     Branches
+  Released:    2026-12-24
   Commit:      0123456789ab
-  Built:       2026-12-05T12:00:00Z
+  Built:       2026-12-24T12:00:00Z
   Go:          go1.27.4
   Platform:    linux/amd64
 
@@ -96,8 +96,8 @@ To make a release:
 4. Tag and push:
 
    ```sh
-   git tag -a v1.0.1 -m "Kooper Git Status 1.0.1"
-   git push origin main v1.0.1
+   git tag -a v1.1.1 -m "Kooper Git Status 1.1.1"
+   git push origin main v1.1.1
    ```
 
 The [release workflow](../.github/workflows/release.yml) checks that the tag

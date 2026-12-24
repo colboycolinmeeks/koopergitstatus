@@ -99,7 +99,32 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setFlash("Fetched "+msg.name, false)
 		}
 		// Even after a failure: a partial fetch may still have updated refs.
+		cmd := m.reload(msg.path)
+		if m.branches != nil && m.branches.path == msg.path {
+			cmd = tea.Batch(cmd, branchesCmd(msg.path))
+		}
+		return m, cmd
+
+	case branchesMsg:
+		if m.branches != nil && m.branches.path == msg.path {
+			m.branches = m.branches.with(msg)
+		}
+
+	case switchDoneMsg:
+		delete(m.switching, msg.path)
+		if msg.err != nil {
+			m.setFlash("Could not switch "+msg.name+" to "+msg.branch.Name+": "+msg.err.Error(), true)
+		} else {
+			m.setFlash(msg.name+" is now on "+msg.branch.Name, false)
+		}
+		// Even after a failure: a hook can fail once the branch is checked out.
 		return m, m.reload(msg.path)
+
+	case tea.MouseMsg:
+		// The mouse is only on while the menu is open.
+		if m.menu && msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+			return m.clickMenu(msg.X, msg.Y)
+		}
 
 	case tea.KeyMsg:
 		m.flash = ""
@@ -142,7 +167,29 @@ func (m model) handleSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// fetchOne starts a fetch of one repo, unless one is already running.
+func (m *model) fetchOne(path, name string) tea.Cmd {
+	if m.fetching[path] {
+		m.setFlash("Already fetching "+name, false)
+		return nil
+	}
+	m.fetching[path] = true
+	m.setFlash("Fetching "+name+"…", false)
+	return m.fetchCmd(path, name, false)
+}
+
 func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.menu {
+		return m.handleMenuKey(msg)
+	}
+	if msg.String() == prefixKey { // from every screen
+		m.viewer, m.branches, m.searching = nil, nil, false
+		m.menu, m.menuMiss = true, ""
+		return m, tea.EnableMouseCellMotion
+	}
+	if m.branches != nil {
+		return m.handleBranchesKey(msg)
+	}
 	if m.viewer != nil {
 		return m.handleViewerKey(msg)
 	}
@@ -177,12 +224,21 @@ func (m model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case !ok:
 		case !f.IsRepo:
 			m.setFlash(f.Name+" is not a git repository", true)
-		case m.fetching[f.Path]:
-			m.setFlash("Already fetching "+f.Name, false)
 		default:
-			m.fetching[f.Path] = true
-			m.setFlash("Fetching "+f.Name+"…", false)
-			return m, m.fetchCmd(f.Path, f.Name, false)
+			cmd := m.fetchOne(f.Path, f.Name)
+			return m, cmd
+		}
+	case "b":
+		f, ok := m.selected()
+		switch {
+		case !ok:
+		case !f.IsRepo:
+			m.setFlash(f.Name+" is not a git repository", true)
+		case m.switching[f.Path]:
+			m.setFlash("Still switching "+f.Name, false)
+		default:
+			m.branches = &branchesView{path: f.Path, name: f.Name}
+			return m, branchesCmd(f.Path)
 		}
 	case "ctrl+f":
 		if m.fetchAll.total > 0 {

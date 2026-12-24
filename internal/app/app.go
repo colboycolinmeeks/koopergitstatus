@@ -71,6 +71,7 @@ Shows the git status of every folder directly inside directory
 
 Keys: ↑/↓ or j/k move · enter open a shell there · t open a new terminal
       window there · ←/→ up a level / into a folder · / search by name
+      ctrl+\ menu of every action · b see and check out branches
       f cycle filter · S cycle sort · F fetch · ctrl+f fetch all
       a toggle hidden · c switch colours · r refresh · q quit
       w what's new · ? help
